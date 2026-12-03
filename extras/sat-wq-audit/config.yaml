@@ -1,0 +1,38 @@
+# Edit URLs/filenames after downloading from epa.gov/national-aquatic-resource-surveys.
+data_dir: data
+out_dir: out
+window_days: 7
+robust_window_days: 3
+pixel_window: 3
+color_bins_pcu: [0, 20, 50, 100, .inf]
+dark_water_pcu: 70
+cyfi_threshold_cells_ml: 10000
+chl_proxy_thresholds_ugl: [10, 20]
+turbidity_exclusion_ntu: 50
+bootstrap_reps: 2000
+dark_oversample_factor: 3
+seed: 20261029
+# Columns of NARS/NCCA files differ by cycle; map each to the canonical schema in audit/schema.py.
+# Fill in after inspecting the downloaded files. Keys are canonical names.
+nars_sources:
+  - {survey: NLA, cycle: 2017, water_body: lake,    chem: nla2017_waterchem_wide.csv, site: nla2017_siteinfo.csv, phyto: nla2017_phytoplankton_count.csv}
+  - {survey: NLA, cycle: 2022, water_body: lake,    chem: nla2022_waterchem_wide.csv, site: nla2022_siteinfo.csv, phyto: nla2022_phytoplankton_count.csv}
+  - {survey: NRSA, cycle: 2018, water_body: river,  chem: nrsa1819_waterchem_wide.csv, site: nrsa1819_siteinfo.csv}
+  - {survey: NRSA, cycle: 2023, water_body: river,  chem: nrsa2324_waterchem_wide.csv, site: nrsa2324_siteinfo.csv}
+  - {survey: NCCA, cycle: 2015, water_body: estuary, chem: ncca2015_waterchem.csv, site: ncca2015_siteinfo.csv}
+  - {survey: NCCA, cycle: 2020, water_body: estuary, chem: ncca2020_waterchem.csv, site: ncca2020_siteinfo.csv}
+column_map:
+  site_id: SITE_ID
+  visit_date: DATE_COL
+  lat: INDEX_LAT_DD
+  lon: INDEX_LON_DD
+  chl_ugl: CHLX_RESULT
+  color_pcu: COLOR_RESULT
+  doc_mgl: DOC_RESULT
+  turb_ntu: TURB_RESULT
+  tp: PTL_RESULT
+  tn: NTL_RESULT
+  area_km2: AREA_HA
+  depth_m: DEPTH_MAX
+  ecoregion: AGGR_ECO9_2015
+  salinity: SALINITY

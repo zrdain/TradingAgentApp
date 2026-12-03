@@ -1,0 +1,11 @@
+# Satellite stage only. Pin exact versions after first install (pip freeze) and commit the result.
+cyfi
+pystac-client
+planetary-computer
+stackstac
+rioxarray
+rasterio
+dataretrieval
+requests
+# ACOLITE is not on PyPI: clone https://github.com/acolite/acolite at a recorded commit.
+# Sen2Cor is the L2A product already on Planetary Computer / Copernicus; record processing baseline per scene.
