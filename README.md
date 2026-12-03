@@ -4,7 +4,9 @@ Compose app that starts/stops and monitors the Python agent in `../robinhood-day
 The agent can't run on the phone, so the app talks to `server.py` (added to the agent repo) over HTTPS (cleartext is disabled).
 
 ## Run
-1. In `robinhood-day-agent`: `python server.py --paper` (simulated) or `python server.py` (LIVE; logs a warning, no confirmation).
+1. Set up `robinhood-day-agent` as described in its README. From that directory, start the server with
+   `.venv/bin/python server.py --paper` on macOS/Linux or `.\.venv\Scripts\python.exe server.py --paper` on Windows
+   (simulated; omit `--paper` for LIVE, which logs a warning but does not ask for confirmation).
    It creates a self-signed certificate in `certs/` (needs `openssl`), then prints an access token,
    the certificate SHA-256 fingerprint and the URLs. It listens on port 8787.
 2. `./gradlew :app:installDebug`, open the app, tap **Server**, and enter the URL, token and the
