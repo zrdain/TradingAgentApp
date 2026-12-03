@@ -38,10 +38,10 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe server.py --paper
 ```
 
-The launchers select the local virtual environment, forward all arguments, and can be
-started from another directory. Windows Git Bash can also use `./run.sh` with a
-Windows-created `.venv`. If the Python launcher `py` is unavailable, use
-`python -m venv .venv` instead.
+Use `./run.sh` on macOS/Linux and `.\run.bat` on Windows; the launchers do not
+detect the operating system. Each uses its local virtual environment, forwards all
+arguments, and can be started from another directory. If the Windows Python launcher
+`py` is unavailable, use `python -m venv .venv` instead.
 
 The HTTPS server for the Android app creates a self-signed certificate in `certs/`
 and requires `openssl` on `PATH`. Omit `--paper` to start it in **LIVE** mode; the

@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def shell_project(tmp_path, system):
+def shell_project(tmp_path):
     project = tmp_path / "agent project"
     project.mkdir()
     shutil.copyfile(ROOT / "run.sh", project / "run.sh")
@@ -19,12 +19,12 @@ def shell_project(tmp_path, system):
     tools = tmp_path / "tools"
     tools.mkdir()
     uname = tools / "uname"
-    uname.write_text('#!/bin/sh\nprintf "%s\\n" "$TEST_UNAME"\n')
+    uname.write_text('#!/bin/sh\nprintf called > "$UNAME_CALLED"\nexit 1\n')
     uname.chmod(0o755)
     env = os.environ.copy()
     env.update({
         "PATH": f"{tools}{os.pathsep}{env.get('PATH', '')}",
-        "TEST_UNAME": system,
+        "UNAME_CALLED": str(tmp_path / "uname_called"),
         "VIRTUAL_ENV": "old-venv",
         "PYTHONHOME": "old-python-home",
         "PYTHONDONTWRITEBYTECODE": "0",
@@ -52,16 +52,8 @@ def stub_interpreter(project, layout):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="requires a POSIX shell")
-@pytest.mark.parametrize(("system", "layout"), [
-    ("Darwin", "bin"),
-    ("Linux", "bin"),
-    ("FreeBSD", "bin"),
-    ("MINGW64_NT-10.0", "Scripts"),
-    ("MSYS_NT-10.0", "Scripts"),
-    ("CYGWIN_NT-10.0", "Scripts"),
-])
-def test_shell_launcher_selects_environment_and_forwards_arguments(tmp_path, system, layout):
-    project, env = shell_project(tmp_path, system)
+def test_mac_launcher_uses_its_environment_and_forwards_arguments(tmp_path):
+    project, env = shell_project(tmp_path)
     stub_interpreter(project, "bin")
     stub_interpreter(project, "Scripts")
     args = ["run", "--paper", "two words", "literal;$*", ""]
@@ -74,42 +66,25 @@ def test_shell_launcher_selects_environment_and_forwards_arguments(tmp_path, sys
     assert result.returncode == 37
     lines = result.stdout.splitlines()
     assert lines[:3] == [
-        f"interpreter={layout}",
+        "interpreter=bin",
         f"cwd={project.resolve()}",
         f"venv={project.resolve() / '.venv'}",
     ]
-    assert lines[3].startswith(f"path={project.resolve() / '.venv' / layout}:")
+    assert lines[3].startswith(f"path={project.resolve() / '.venv' / 'bin'}:")
     assert lines[4:] == [
         "bytecode=1",
         "pythonhome=unset",
         "arg=main.py",
         *[f"arg={arg}" for arg in args],
     ]
+    assert not (tmp_path / "uname_called").exists()
 
 
 @pytest.mark.skipif(os.name == "nt", reason="requires a POSIX shell")
-def test_windows_posix_shell_can_use_a_posix_virtual_environment(tmp_path):
-    project, env = shell_project(tmp_path, "CYGWIN_NT-10.0")
-    stub_interpreter(project, "bin")
-
-    result = subprocess.run(
-        ["/bin/bash", str(project / "run.sh"), "--help"],
-        cwd=tmp_path, env=env, capture_output=True, text=True,
-    )
-
-    assert result.returncode == 37
-    assert result.stdout.startswith("interpreter=bin\n")
-
-
-@pytest.mark.skipif(os.name == "nt", reason="requires a POSIX shell")
-@pytest.mark.parametrize(("system", "expected"), [
-    ("Darwin", "bin/python"),
-    ("Linux", "bin/python"),
-    ("MINGW64_NT-10.0", "Scripts/python.exe"),
-])
-def test_shell_launcher_does_not_fall_back_to_system_python(tmp_path, system, expected):
-    project, env = shell_project(tmp_path, system)
-    if system == "Linux":
+@pytest.mark.parametrize("windows_venv_exists", [False, True])
+def test_mac_launcher_does_not_fall_back_to_another_interpreter(tmp_path, windows_venv_exists):
+    project, env = shell_project(tmp_path)
+    if windows_venv_exists:
         stub_interpreter(project, "Scripts")
 
     result = subprocess.run(
@@ -120,23 +95,9 @@ def test_shell_launcher_does_not_fall_back_to_system_python(tmp_path, system, ex
     assert result.returncode != 0
     assert not result.stdout
     assert "Virtual environment interpreter not found or not executable" in result.stderr
-    assert expected in result.stderr
+    assert "bin/python" in result.stderr
     assert "README.md" in result.stderr
-
-
-@pytest.mark.skipif(os.name == "nt", reason="requires a POSIX shell")
-def test_shell_launcher_reports_os_detection_failure(tmp_path):
-    project, env = shell_project(tmp_path, "Linux")
-    (tmp_path / "tools" / "uname").write_text("#!/bin/sh\nexit 1\n")
-
-    result = subprocess.run(
-        ["/bin/bash", str(project / "run.sh"), "run", "--paper"],
-        cwd=tmp_path, env=env, capture_output=True, text=True,
-    )
-
-    assert result.returncode != 0
-    assert not result.stdout
-    assert "Could not detect the operating system" in result.stderr
+    assert not (tmp_path / "uname_called").exists()
 
 
 def test_eastern_timezone_available_without_system_timezone_database():
@@ -198,10 +159,15 @@ def test_windows_launcher_uses_local_environment_and_forwards_arguments(tmp_path
 
 
 @pytest.mark.skipif(os.name != "nt", reason="requires Windows cmd.exe")
-def test_windows_launcher_requires_a_local_environment(tmp_path):
+@pytest.mark.parametrize("posix_venv_exists", [False, True])
+def test_windows_launcher_requires_a_local_environment(tmp_path, posix_venv_exists):
     project = tmp_path / "agent project"
     project.mkdir()
     shutil.copyfile(ROOT / "run.bat", project / "run.bat")
+    if posix_venv_exists:
+        bin_dir = project / ".venv" / "bin"
+        bin_dir.mkdir(parents=True)
+        (bin_dir / "python").write_text("not a Windows interpreter")
 
     result = run_windows_batch(project, ["run", "--paper"], tmp_path)
 
